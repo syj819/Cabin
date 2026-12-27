@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
+import { mihomoCore } from '../drivers/mihomoCore.js';
+import { buildMihomoConfig, normalizeMihomoNode } from '../domain/mihomoConfig.js';
 import { SingboxCore } from '../drivers/singboxCore.js';
 import { probeProxyExit } from '../drivers/proxyExitProbe.js';
 import { triggerProxyRotation } from '../drivers/proxyRotationClient.js';
@@ -359,6 +361,7 @@ export class ProxyService {
             };
         }
         const data = this.repository.decodePayload(this.find(id));
+        if (data.mihomo) throw new Error('Mihomo 节点请在「订阅」页更新或选择前置代理');
         const rotationUrl = data.rotationUrl || '';
         if (data.mode === 'direct' && !asJson) {
             const ipVersion = normalizeProxyIpVersion(
@@ -419,6 +422,12 @@ export class ProxyService {
             };
         }
         const decoded = this.repository.decodePayload(record);
+        if (decoded.mihomo) {
+            const spec = buildMihomoConfig(decoded.mihomo, runtime?.port || 0);
+            if (!reveal) spec.proxies = spec.proxies.map(({ type, name, server, port }) => ({ type, name, server, port }));
+            return { json: JSON.stringify(spec, null, 2), redacted: !reveal, running: Boolean(runtime?.handle),
+                sourcePath: this.repository.sourcePath, coreVersion: 'Mihomo' };
+        }
         const effectiveSpec =
             decoded.mode === 'direct' && decoded.direct
                 ? directProxyToConfig(decoded.direct)
@@ -668,6 +677,29 @@ export class ProxyService {
         this.addLog(record.id, 'info', 'sing-box 配置校验通过，已加密保存');
         this.notifyChange('state', record.id);
         return this.summary(record);
+    }
+
+    async checkSubscriptionNodes(entries) {
+        const rejected = new Map();
+        const results = await runWithConcurrency(entries, BATCH_CHECK_CONCURRENCY, async entry => {
+            if (this.closed) return null;
+            try {
+                validateName(entry[0]);
+                if (entry[1].mihomo) await mihomoCore.check(buildMihomoConfig(entry[1].mihomo, 0));
+                else await this.core.check(buildSingboxConfig(entry[1].config, 0));
+                return entry;
+            } catch (error) {
+                const message = error.message || '';
+                rejected.set(entry[0], message.includes('未找到 Mihomo') ? 'missingMihomo'
+                    : entry[1].mihomo ? 'mihomo'
+                    : message.includes('超时') ? 'timeout'
+                    : message.includes('UUID') ? 'uuid'
+                    : message.includes('TLS') ? 'tls'
+                    : message.includes('名称') ? 'name' : 'core');
+                return null;
+            }
+        });
+        return { checked: results.filter(Boolean), rejected };
     }
 
     async batchImport({ text, namePrefix = '代理', skipDuplicates = true } = {}) {
@@ -1017,7 +1049,10 @@ export class ProxyService {
                 continue;
             }
             let normalizedData;
-            if (rawData.mode === 'direct' && rawData.direct) {
+            if (rawData.mihomo) {
+                buildMihomoConfig(rawData.mihomo, 0);
+                normalizedData = { mode: 'json', mihomo: rawData.mihomo.map(normalizeMihomoNode) };
+            } else if (rawData.mode === 'direct' && rawData.direct) {
                 const direct = normalizeDirectProxySpec(rawData.direct);
                 normalizedData = {
                     mode: 'direct',
@@ -1373,6 +1408,7 @@ export class ProxyService {
             const isBuiltin = this.isBuiltinDirect(record.id);
             let isDirect = false;
             let boundInterface = '';
+            let mihomo;
             let effectiveSpec;
             let ipVersion;
 
@@ -1409,6 +1445,7 @@ export class ProxyService {
                 });
             } else {
                 const decoded = this.repository.decodePayload(record);
+                mihomo = decoded.mihomo;
                 isDirect = decoded.mode === 'direct';
                 boundInterface = isDirect
                     ? decoded.direct?.interfaceName ||
@@ -1436,13 +1473,16 @@ export class ProxyService {
             }
 
             runtime.port = await reserveEphemeralLoopbackPort();
-            runtime.config = buildSingboxConfig(effectiveSpec, runtime.port, {
+            const core = mihomo ? mihomoCore : this.core;
+            runtime.engine = mihomo ? 'Mihomo' : 'sing-box';
+            runtime.config = mihomo ? buildMihomoConfig(mihomo, runtime.port)
+                : buildSingboxConfig(effectiveSpec, runtime.port, {
                 allowDirect: isDirect,
                 ipVersion,
             });
             runtime.disconnectReason = null;
-            await this.core.check(runtime.config);
-            const handle = await this.core.start(runtime.config, {
+            await core.check(runtime.config);
+            const handle = await core.start(runtime.config, {
                 onLog: ({ level, message, durationMs, details }) => {
                     this.addLog(record.id, level, message, {
                         persistAudit: level === 'error' || level === 'warn',
@@ -1478,7 +1518,7 @@ export class ProxyService {
                         runtime.disconnectReason = null;
                     } else if (unexpected) {
                         runtime.lastError =
-                            'sing-box 意外退出，浏览器代理连接已中断；请关闭环境后重新启动';
+                            runtime.engine + ' 意外退出，浏览器代理连接已中断；请关闭环境后重新启动';
                         this.addLog(record.id, 'error', runtime.lastError);
                     }
                     this.notifyChange('state', record.id);
@@ -1522,7 +1562,7 @@ export class ProxyService {
                 'info',
                 isDirect
                     ? `sing-box 直连通道已启动 ${runtime.localAddress}（绑定网卡：${boundInterface}）`
-                    : `sing-box 已启动 ${runtime.localAddress}`,
+                    : `${runtime.engine} 已启动 ${runtime.localAddress}`,
             );
             this.notifyChange('state', record.id);
             void this.refreshExitInfo(record.id).catch(() => {});
@@ -1531,7 +1571,9 @@ export class ProxyService {
             this.clearInterfaceWatcher(runtime);
             runtime.resolvedInterfaceName = undefined;
             runtime.config = null;
-            runtime.lastError = resolveSafeStartError(error);
+            runtime.lastError = runtime.engine === 'Mihomo'
+                ? 'Mihomo 启动失败，请检查 Clash Verge 内核和节点配置'
+                : resolveSafeStartError(error);
             this.addLog(record.id, 'error', runtime.lastError);
             this.notifyChange('state', record.id);
             throw new Error(runtime.lastError);
@@ -1568,7 +1610,7 @@ export class ProxyService {
                 runtime.startedAt = 0;
                 runtime.lastActiveAt = 0;
                 runtime.staleReason = null;
-                this.addLog(id, 'info', 'sing-box 已停止');
+                this.addLog(id, 'info', runtime.engine + ' 已停止');
             }
             runtime.lastError = undefined;
             this.notifyChange('state', id);

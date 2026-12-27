@@ -28,6 +28,7 @@ import StatusBar from './components/layout/StatusBar';
 import EnvironmentsPage from './components/environments/EnvironmentsPage';
 import CreateEnvironmentModal from './components/environments/CreateEnvironmentModal';
 import ApplicationLogsPanel from './components/layout/ApplicationLogsPanel';
+import SubscriptionsPage from './components/proxies/SubscriptionsPage';
 import ProxiesPage from './components/proxies/ProxiesPage';
 import TrashPage from './components/environments/TrashPage';
 import SettingsPage, { SettingsTab } from './components/settings/SettingsPage';
@@ -458,6 +459,7 @@ const AppShell: React.FC = () => {
                 ? `${lifecycle.managedProxies.length} proxies · ${running} running`
                 : `${lifecycle.managedProxies.length} 个代理 · ${running} 项服务已启动`;
         }
+        if (activeSection === 'subscriptions') return t('订阅', 'Subscriptions');
         if (activeSection === 'trash') {
             return isEn
                 ? `Trash · ${lifecycle.trashCount} deleted`
@@ -602,6 +604,13 @@ const AppShell: React.FC = () => {
                             />
                         )}
 
+                        {activeSection === 'subscriptions' && (
+                            <SubscriptionsPage
+                                proxies={lifecycle.managedProxies}
+                                onRefresh={lifecycle.triggerProxyRefresh}
+                                onProfiles={() => navigate('environments')}
+                            />
+                        )}
                         {activeSection === 'proxies' && (
                             <ProxiesPage
                                 proxies={lifecycle.managedProxies}

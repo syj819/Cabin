@@ -21,6 +21,11 @@ export function buildRecordCacheToken(record) {
 }
 
 export function extractSummaryMetadata(data) {
+    if (data?.mihomo) {
+        const { type, server, port } = data.mihomo[0];
+        return { mode: 'json', protocol: type, host: server, port, hasPassword: true,
+            username: '', endpointKey: type + '://' + server + ':' + port };
+    }
     if (data?.mode === 'direct') {
         const main = (data?.config?.outbounds || [])[0];
         const interfaceName =
@@ -174,9 +179,10 @@ export class ProxyRepository {
         }
     }
 
-    persist(records) {
+    persist(records, subscriptions) {
         try {
-            this.store.set('proxies', records);
+            if (subscriptions) this.store.set({ proxies: records, subscriptions });
+            else this.store.set('proxies', records);
             this.records = records;
             const validIds = new Set(records.map((item) => item.id));
             for (const key of this.summaryCache.keys()) {

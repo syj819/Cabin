@@ -4,6 +4,8 @@
 
 # Cabin
 
+[Windows 订阅版安装与使用说明](docs/subscriptions-zh.md)
+
 **Open-Source, Local-First Fingerprint Browser for AI Agents**
 
 [![CI](https://github.com/OliverWalker1122/Cabin/actions/workflows/ci.yml/badge.svg)](https://github.com/OliverWalker1122/Cabin/actions/workflows/ci.yml)

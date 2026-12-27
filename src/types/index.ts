@@ -674,7 +674,29 @@ export interface AutomationConfigPatch {
     port?: number;
 }
 
+export interface SubscriptionRoute {
+    key: string;
+    via: string;
+    options: string[];
+}
+
+export interface ProxySubscription {
+    routes: SubscriptionRoute[];
+    id: string;
+    name: string;
+    updated: number;
+    skipped: number;
+    nodeIds: string[];
+    issues?: { name: string; protocol: string; reason: string }[];
+}
+
 export interface ElectronAPI {
+    subscriptions: {
+        list: () => Promise<ProxySubscription[]>;
+        sync: (input: { id: string; url?: string; route?: { key: string; via: string } } | { name: string; url: string }) =>
+            Promise<{ changed: number; skipped: number; inUse: number }>;
+        remove: (id: string) => Promise<void>;
+    };
     proxies: {
         list: () => Promise<ManagedProxy[]>;
         save: (input: ProxyInput) => Promise<ManagedProxy>;

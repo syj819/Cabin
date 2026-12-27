@@ -4,6 +4,8 @@
 
 # Cabin
 
+[Windows 订阅版安装与使用说明](docs/subscriptions-zh.md)
+
 **专为 AI Agent 打造的开源本地指纹浏览器**
 
 [![CI](https://github.com/OliverWalker1122/Cabin/actions/workflows/ci.yml/badge.svg)](https://github.com/OliverWalker1122/Cabin/actions/workflows/ci.yml)

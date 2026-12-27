@@ -22,6 +22,8 @@ import {
     type FluentIcon,
     Folder16Filled,
     Folder16Regular,
+    Rss20Regular,
+    Rss20Filled,
     Globe20Filled,
     Globe20Regular,
     Grid16Filled,
@@ -37,7 +39,7 @@ import {
 import { useI18n } from '../../i18n';
 import { getGroupStyle } from '../../theme/semanticColors';
 
-export type NavSection = 'environments' | 'proxies' | 'trash' | 'settings';
+export type NavSection = 'environments' | 'proxies' | 'subscriptions' | 'trash' | 'settings';
 
 interface NavigationSidebarProps {
     activeSection: NavSection;
@@ -600,6 +602,11 @@ const NavigationSidebar: React.FC<NavigationSidebarProps> = ({
                         t('代理', 'Proxies'),
                         [Globe20Regular, Globe20Filled],
                         proxyCount,
+                    )}
+                    {renderPrimaryItem(
+                        'subscriptions',
+                        t('订阅', 'Subscriptions'),
+                        [Rss20Regular, Rss20Filled],
                     )}
                 </nav>
 

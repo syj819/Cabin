@@ -1,7 +1,12 @@
+import { createSubscriptionService } from '../services/subscriptions.js';
 import { BUILTIN_DIRECT_PROXY_ID } from '../domain/singboxConfig.js';
 
 export function registerProxyIpc({ ipcMain, integration, validateId }) {
     const manager = integration.proxyManager;
+    const subscriptions = createSubscriptionService(integration);
+    ipcMain.handle('subscriptions:list', () => subscriptions.list());
+    ipcMain.handle('subscriptions:sync', (_, input) => subscriptions.sync(input));
+    ipcMain.handle('subscriptions:remove', (_, id) => subscriptions.remove(id));
     ipcMain.handle('proxies:list', () => manager.list());
     ipcMain.handle('proxies:core-info', () => manager.getCoreInfo());
     ipcMain.handle('proxies:network-interfaces', () =>

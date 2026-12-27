@@ -10,6 +10,11 @@ const VALID_EVENT_CHANNELS = [
 try {
     // 暴露给渲染进程的安全API
     contextBridge.exposeInMainWorld('electronAPI', {
+        subscriptions: {
+            list: () => ipcRenderer.invoke('subscriptions:list'),
+            sync: input => ipcRenderer.invoke('subscriptions:sync', input),
+            remove: id => ipcRenderer.invoke('subscriptions:remove', id),
+        },
         proxies: {
             list: () => ipcRenderer.invoke('proxies:list'),
             getCoreInfo: () => ipcRenderer.invoke('proxies:core-info'),

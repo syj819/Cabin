@@ -1,4 +1,7 @@
 import React from 'react';
+import { getSubscriptionsApi } from '../../services/proxyApi';
+import { useNotification } from '../../contexts/NotificationContext';
+import type { ProxySubscription } from '../../types';
 import {
     Button,
     MenuItemRadio,
@@ -19,6 +22,7 @@ import {
 } from '@fluentui/react-components';
 import {
     AddRegular,
+    ArrowSyncRegular,
     ArrowMinimizeRegular,
     ArrowResetRegular,
     ArrowSortRegular,
@@ -93,6 +97,44 @@ export interface EnvironmentsToolbarProps {
     onOpenCloseAllConfirm: () => void;
     onRequestRenameGroup?: (groupName: string) => void;
     onRequestDeleteGroup?: (groupName: string) => void;
+}
+
+function SubscriptionRefresh({ compact }: { compact: boolean }) {
+    const { t } = useI18n();
+    const { showNotification } = useNotification();
+    const [items, setItems] = React.useState<ProxySubscription[]>([]);
+    const [busy, setBusy] = React.useState(false);
+    const api = getSubscriptionsApi();
+    React.useEffect(() => {
+        let active = true;
+        api?.list().then(list => { if (active) setItems(list); }).catch(() => {});
+        return () => { active = false; };
+    }, [api]);
+    if (!items.length) return null;
+    const title = t('更新订阅节点', 'Refresh subscriptions');
+    async function refresh(item: ProxySubscription) {
+        if (!api || busy) return;
+        setBusy(true);
+        try {
+            const { changed, skipped, inUse } = await api.sync({ id: item.id });
+            showNotification('success', item.name + ' · ' + t(
+                `新增或更新 ${changed}，跳过 ${skipped}。详见「订阅」。`,
+                `${changed} changed, ${skipped} skipped. See Subscriptions.`,
+            ) + (inUse ? t('正在使用的节点请停止后再更新。', 'Stop busy proxies and retry.') : ''));
+        } catch (err) {
+            showNotification('error', err instanceof Error ? err.message : t('更新失败', 'Refresh failed'));
+        } finally { setBusy(false); }
+    }
+    return <Menu positioning="below-end">
+        <MenuTrigger disableButtonEnhancement>
+            <Button disabled={busy} title={title} aria-label={title} icon={<ArrowSyncRegular />}>
+                {compact ? null : busy ? t('更新中…', 'Refreshing…') : title}
+            </Button>
+        </MenuTrigger>
+        <MenuPopover><MenuList>
+            {items.map(item => <MenuItem key={item.id} onClick={() => refresh(item)}>{item.name}</MenuItem>)}
+        </MenuList></MenuPopover>
+    </Menu>;
 }
 
 const EnvironmentsToolbar: React.FC<EnvironmentsToolbarProps> = ({
@@ -170,6 +212,7 @@ const EnvironmentsToolbar: React.FC<EnvironmentsToolbarProps> = ({
                     onChange={(_, data) => onSearchChange(data.value)}
                 />
                 <div className={styles.headerActions}>
+                    <SubscriptionRefresh compact={narrowWindow} />
                     <Button
                         appearance="primary"
                         icon={<AddRegular className="mc-create-icon" />}

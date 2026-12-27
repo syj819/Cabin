@@ -1,0 +1,207 @@
+import { useEffect, useState } from 'react';
+import { Button, Field, Input, Select, Spinner, makeStyles, tokens } from '@fluentui/react-components';
+import { AddRegular, ArrowSyncRegular, DeleteRegular } from '@fluentui/react-icons';
+import { useI18n } from '../../i18n';
+import { getSubscriptionsApi } from '../../services/proxyApi';
+import type { ManagedProxy, ProxySubscription } from '../../types';
+
+const useStyles = makeStyles({
+    page: { flex: 1, minWidth: 0, overflowY: 'auto', padding: '24px' },
+    content: { maxWidth: '960px', margin: '0 auto', display: 'grid', gap: '16px' },
+    row: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '12px' },
+    grow: { flex: '1 1 200px', minWidth: 0, overflowWrap: 'anywhere' },
+    card: {
+        border: '1px solid ' + tokens.colorNeutralStroke2,
+        backgroundColor: tokens.colorNeutralBackground1,
+        borderRadius: tokens.borderRadiusLarge, padding: '18px',
+        display: 'grid', gap: '12px',
+    },
+    muted: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase200 },
+    list: { maxHeight: '280px', overflowY: 'auto' },
+    node: {
+        display: 'flex', padding: '8px 0', gap: '12px',
+        borderBottom: '1px solid ' + tokens.colorNeutralStroke2,
+    },
+    error: { color: tokens.colorPaletteRedForeground1 },
+});
+
+function SkipDetails({ item }: { item: ProxySubscription }) {
+    const { t } = useI18n();
+    const css = useStyles();
+    if (!item.skipped) return null;
+    if (!item.issues?.length) return <span className={css.muted}>
+        {t('旧记录没有跳过明细，请点击更新。', 'Refresh to view reasons for skipped nodes.')}
+    </span>;
+    const reasons: Record<string, string> = {
+        ssr: t('SSR 参数无效或包含代理链', 'Invalid SSR configuration or chain'),
+        missingMihomo: t('请安装 Clash Verge 或指定 CABIN_MIHOMO_PATH', 'Install Clash Verge or set CABIN_MIHOMO_PATH'),
+        missingHop: t('前置节点已失效，保留原配置', 'Hop missing. Previous configuration retained'),
+        mihomo: t('未通过 Mihomo 配置校验', 'Rejected by Mihomo'),
+        chain: t('需要前置代理，暂不支持 dialer-proxy 链式连接', 'Requires an unsupported dialer-proxy chain'),
+        duplicate: t('订阅内节点重名', 'Duplicate node name'),
+        name: t('名称为空、超过 80 字或含控制字符', 'Invalid or missing name'),
+        protocol: t('当前不支持该协议', 'Unsupported protocol'),
+        uuid: t('UUID 缺失或无效', 'Missing or invalid UUID'),
+        password: t('密码或认证信息无效', 'Invalid password or authentication'),
+        port: t('端口无效', 'Invalid port'),
+        transport: t('传输参数不受支持或无效', 'Unsupported or invalid transport'),
+        busy: t('节点正在使用，请停止后更新', 'Stop the active proxy and retry'),
+        tls: t('TLS 或证书配置无效', 'Invalid TLS or certificate settings'),
+        timeout: t('sing-box 校验超时', 'sing-box validation timed out'),
+        core: t('未通过 sing-box 配置校验', 'Rejected by sing-box'),
+        config: t('节点配置无效或不兼容', 'Invalid or incompatible configuration'),
+    };
+    const groups = new Map<string, typeof item.issues>();
+    for (const issue of item.issues) {
+        if (!groups.has(issue.reason)) groups.set(issue.reason, []);
+        groups.get(issue.reason)?.push(issue);
+    }
+    return <div>
+        <strong>{t('跳过原因', 'Skipped nodes')}</strong>
+        {[...groups].map(([reason, nodes]) => <details key={reason} style={{ marginTop: 8 }}>
+            <summary style={{ cursor: 'pointer' }}>{reasons[reason] || reasons.config} · {nodes.length}</summary>
+            <div className={css.list}>
+                {nodes.map((node, index) => <div className={css.node} key={index}>
+                    <span className={css.grow}>{node.name}</span>
+                    <span className={css.muted}>{node.protocol}</span>
+                </div>)}
+            </div>
+        </details>)}
+    </div>;
+}
+
+export default function SubscriptionsPage({ proxies, onRefresh, onProfiles }: {
+    proxies: ManagedProxy[];
+    onRefresh: () => void;
+    onProfiles: () => void;
+}) {
+    const css = useStyles();
+    const { t } = useI18n();
+    const api = getSubscriptionsApi();
+    const [items, setItems] = useState<ProxySubscription[]>([]);
+    const [name, setName] = useState('');
+    const [url, setUrl] = useState('');
+    const [busy, setBusy] = useState('');
+    const [message, setMessage] = useState('');
+    const [error, setError] = useState('');
+    const [confirm, setConfirm] = useState('');
+    const [editing, setEditing] = useState('');
+    const [replacement, setReplacement] = useState('');
+    const byId = new Map(proxies.map(proxy => [proxy.id, proxy]));
+
+    useEffect(() => {
+        let active = true;
+        api?.list().then(list => { if (active) setItems(list); })
+            .catch(() => { if (active) setError(t('无法读取订阅', 'Could not load subscriptions')); });
+        return () => { active = false; };
+    }, [api, t]);
+
+    async function update(id = '', remove = false, newUrl?: string, route?: { key: string; via: string }) {
+        if (!api || busy) return;
+        setBusy(id || 'new');
+        setError('');
+        setMessage('');
+        setConfirm('');
+        try {
+            if (remove) {
+                await api.remove(id);
+                setMessage(t('已取消订阅，节点保留在代理列表中。', 'Subscription removed. Proxies were retained.'));
+            } else {
+                const result = await api.sync(id ? { id, url: newUrl, route } : { name: name.trim(), url: url.trim() });
+                if (!id) { setName(''); setUrl(''); }
+                setMessage(t(
+                    `新增或更新 ${result.changed} 个节点，跳过 ${result.skipped} 个。在浏览器环境的代理设置中选择节点。`,
+                    `Added or updated ${result.changed}, skipped ${result.skipped}. Select a proxy in your profile settings.`,
+                ) + (result.inUse ? t('部分节点正在使用，请停止后再更新。', 'Stop active proxies before retrying.') : ''));
+                onRefresh();
+            }
+            setEditing('');
+            setReplacement('');
+            setItems(await api.list());
+        } catch (err) {
+            setError(err instanceof Error ? err.message.replace(/^.*Error: /, '') : t('操作失败', 'Operation failed'));
+        } finally { setBusy(''); }
+    }
+
+    return <section className={css.page}>
+        <div className={css.content}>
+            <div className={css.row}>
+                <div className={css.grow}>
+                    <h2 style={{ margin: 0 }}>{t('订阅', 'Subscriptions')}</h2>
+                    <span className={css.muted}>{t('只导入 Clash YAML 节点，忽略分流规则和策略组。', 'Only Clash YAML nodes are imported. Rules and groups are ignored.')}</span>
+                </div>
+                <Button onClick={onProfiles}>{t('配置浏览器环境', 'Open profiles')}</Button>
+            </div>
+            <form className={css.card} onSubmit={event => { event.preventDefault(); void update(); }}>
+                <div className={css.row} style={{ alignItems: 'end' }}>
+                    <Field label={t('订阅名称', 'Name')} required>
+                        <Input type="text" autoComplete="off" value={name} maxLength={32} placeholder={t('例如：工作节点', 'Work')}
+                            onChange={(_, data) => setName(data.value)} disabled={!!busy} />
+                    </Field>
+                    <Field className={css.grow} label={t('订阅地址', 'Subscription URL')} required>
+                        <Input type="text" spellCheck={false} autoComplete="off" value={url} placeholder="https://…"
+                            onChange={(_, data) => setUrl(data.value)} disabled={!!busy} />
+                    </Field>
+                    <Button type="submit" appearance="primary" icon={busy === 'new' ? <Spinner size="tiny" /> : <AddRegular />}
+                        disabled={!api || !!busy || !name.trim() || !url.trim()}>{t('添加并下载', 'Add and download')}</Button>
+                </div>
+                <span className={css.muted}>{t('更新按节点名称匹配，保留本地已有节点。只添加可信来源。', 'Refresh matches nodes by name and retains old entries. Use trusted sources only.')}</span>
+            </form>
+            {error && <div role="alert" className={css.error}>{error}</div>}
+            {message && <div role="status">{message}</div>}
+            {!items.length && <div className={css.muted}>{t('暂无订阅。添加后可在此查看节点和手动更新。', 'No subscriptions. Add one to inspect and refresh its nodes.')}</div>}
+            {items.map(item => <article className={css.card} key={item.id}>
+                <div className={css.row}>
+                    <div className={css.grow}>
+                        <strong>{item.name}</strong>
+                        <div className={css.muted}>{new Date(item.updated).toLocaleString()} · {t(`跳过 ${item.skipped} 个`, `${item.skipped} skipped`)}</div>
+                    </div>
+                    <Button disabled={!!busy} icon={busy === item.id ? <Spinner size="tiny" /> : <ArrowSyncRegular />}
+                        onClick={() => update(item.id)}>{t('更新', 'Refresh')}</Button>
+                    <Button disabled={!!busy} onClick={() => {
+                        setConfirm(''); setEditing(item.id); setReplacement('');
+                    }}>{t('更换链接', 'Change URL')}</Button>
+                    <Button disabled={!!busy} icon={<DeleteRegular />} onClick={() => { setEditing(''); setReplacement(''); setConfirm(item.id); }}>{t('取消订阅', 'Unsubscribe')}</Button>
+                </div>
+                {editing === item.id && <form className={css.row} onSubmit={event => {
+                    event.preventDefault();
+                    void update(item.id, false, replacement.trim());
+                }}>
+                    <Field className={css.grow} label={t('新订阅地址（成功更新后替换）', 'New URL (saved after successful sync)')}>
+                        <Input type="text" spellCheck={false} autoComplete="off" value={replacement}
+                            disabled={!!busy} placeholder="https://…" onChange={(_, data) => setReplacement(data.value)} />
+                    </Field>
+                    <Button type="submit" appearance="primary" disabled={!!busy || !replacement.trim()}>{t('保存并更新', 'Save and refresh')}</Button>
+                    <Button type="button" disabled={!!busy} onClick={() => { setEditing(''); setReplacement(''); }}>{t('取消', 'Cancel')}</Button>
+                </form>}
+                {confirm === item.id && <div className={css.row}>
+                    <span className={css.grow}>{t('取消后保留已导入的代理和环境绑定。确认取消？', 'Keep proxies and profile bindings, and remove this subscription?')}</span>
+                    <Button onClick={() => setConfirm('')}>{t('返回', 'Back')}</Button>
+                    <Button appearance="primary" onClick={() => update(item.id, true)}>{t('确认取消订阅', 'Confirm')}</Button>
+                </div>}
+                {item.routes.map(route => <Field key={route.key}
+                    label={route.key + t(' · 前置代理', ' · Upstream proxy')}
+                    hint={t('选择后自动更新。无前置仍通过家宽节点访问网站。', 'Changes refresh the subscription. Without a hop, traffic still uses the residential proxy.')}>
+                    <Select disabled={!!busy} value={route.via} onChange={(_, data) =>
+                        void update(item.id, false, undefined, { key: route.key, via: data.value })}>
+                        <option value="">{t('无前置', 'No upstream proxy')}</option>
+                        {route.options.map(option => <option value={option} key={option}>{option}</option>)}
+                    </Select>
+                </Field>)}
+                <details>
+                    <summary style={{ cursor: 'pointer' }}>{t(`本地节点（${item.nodeIds.length}）`, `Local nodes (${item.nodeIds.length})`)}</summary>
+                    <div className={css.list}>
+                        {item.nodeIds.map(id => {
+                            const proxy = byId.get(id);
+                            return proxy && <div key={id} className={css.node}>
+                                <span className={css.grow}>{proxy.name}</span>
+                                <span className={css.muted}>{proxy.protocol.toUpperCase()}</span>
+                            </div>;
+                        })}
+                    </div>
+                </details>
+                <SkipDetails item={item} />
+            </article>)}
+        </div>
+    </section>;
+}

@@ -13,6 +13,10 @@ import type {
 } from '../types';
 import { getElectronApi, subscribeIpcEvent } from './ipcGateway';
 
+export function getSubscriptionsApi() {
+    return getElectronApi()?.subscriptions;
+}
+
 export const proxyApi = {
     isAvailable: (): boolean => Boolean(getElectronApi()?.proxies),
 

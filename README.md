@@ -1,129 +1,57 @@
-<div align="center">
+# Cabin 订阅版 · v0.20.0
 
-<img src="assets/icon.png" alt="Cabin" width="72" />
+**Windows x64**　[下载安装包](https://github.com/syj819/Cabin/releases/download/v0.20.0/Cabin-Setup-0.20.0-x64.exe) · [版本说明与校验值](https://github.com/syj819/Cabin/releases/tag/v0.20.0) · [English](README_EN.md)
 
-# Cabin
+为每个浏览器环境单独选择浏览器内核和代理节点。粘贴一次 Clash YAML 订阅地址，就可以在新建环境时选择节点，以后直接在环境页更新。
 
-[Windows 订阅版安装与使用说明](docs/subscriptions-zh.md)
+![环境页显示当前环境、绑定的代理和更新订阅节点按钮](docs/images/profiles-zh.png)
 
-**Open-Source, Local-First Fingerprint Browser for AI Agents**
+## 第一次安装
 
-[![CI](https://github.com/OliverWalker1122/Cabin/actions/workflows/ci.yml/badge.svg)](https://github.com/OliverWalker1122/Cabin/actions/workflows/ci.yml)
-[![Release](https://github.com/OliverWalker1122/Cabin/actions/workflows/release.yml/badge.svg)](https://github.com/OliverWalker1122/Cabin/actions/workflows/release.yml)
-[![Tests](https://raw.githubusercontent.com/OliverWalker1122/Cabin/badges/tests.svg)](https://github.com/OliverWalker1122/Cabin/actions/workflows/ci.yml)
-[![Coverage](https://raw.githubusercontent.com/OliverWalker1122/Cabin/badges/coverage.svg)](https://github.com/OliverWalker1122/Cabin/actions/workflows/ci.yml)
-[![GitHub Release](https://img.shields.io/github/v/release/OliverWalker1122/Cabin?label=release&color=0969da)](https://github.com/OliverWalker1122/Cabin/releases)
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-blue.svg)](https://github.com/OliverWalker1122/Cabin/releases)
-[![License](https://img.shields.io/badge/license-AGPL--3.0%20%7C%20Commercial-orange.svg)](LICENSE)
+1. 下载并运行 **Cabin-Setup-0.20.0-x64.exe**。这是未签名的 Windows 安装包。请核对仓库来源和 [SHA-256](https://github.com/syj819/Cabin/releases/download/v0.20.0/SHA256SUMS.txt)。下载页中的 Source code 是开发用源码。
+2. 首次启动时确认数据目录，点击 **安装推荐组件**。也可以选择 **稍后安装**，再到 **设置 → 组件** 按需下载。点击窗口顶部的 **EN** 可切换到中文。
+3. 进入左侧 **订阅**。如果要用 SSR 或家宽 VLESS，且页面提示缺少 Mihomo，点击 **安装 Mihomo**。已检测到本机 Clash Verge 内核时会直接复用，无需打开 Clash Verge。
 
-English · [简体中文](README_ZH.md)
+| 想使用的功能 | 需要的组件 |
+| --- | --- |
+| 标准 Chrome | 本机已安装的 Google Chrome |
+| 防关联浏览器 | 在「设置 → 组件」安装 fingerprint-chromium |
+| 常规代理节点，例如 Trojan、普通 VLESS | sing-box |
+| YAML 中的 SSR 和带家宽前置组的 VLESS | Mihomo |
 
-[Features](#features) · [Install](#install) · [Manual Usage](#manual-usage) · [AI Agent Setup](#ai-agent-setup) · [Verification](#verification) · [License](#license)
+## 添加订阅
 
-</div>
+输入 **订阅名称** 和 **订阅地址**，点击 **添加并下载**。地址在输入时明文可见，保存时通过系统密钥库加密。分享截图前请清空输入框。
 
----
+展开 **本地节点** 查看名称与协议。如果有节点未导入，展开 **跳过原因** 查看明细。下图使用示例数据。
 
-**Cabin** is an open-source, local-first **fingerprint (anti-detect) browser** built for multi-account isolation and **AI Agent** automation. Each account gets an isolated profile, persistent C++ hardware fingerprint (or official Google Chrome), and fail-closed proxy tunnel on your machine — use it manually or connect your AI Agent over **MCP + Guarded CDP** to share the exact same logged-in session.
+![订阅页中的更新、更换链接、前置代理和本地节点](docs/images/subscriptions-zh.png)
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png" />
-    <img src="docs/images/overview-light.png" alt="Cabin workspace overview" width="100%" />
-  </picture>
-</p>
+- 支持返回 Clash YAML 的 HTTP 或 HTTPS 链接，文件上限 1 MiB。支持 YAML 里的 SSR 节点，暂不支持独立的 SSR Base64 订阅。
+- 忽略分流规则。对于引用名称包含「家宽前置代理」的选择组的 VLESS，可以选 **无前置**，也可以选组内独立的 Trojan 或 SSR 节点。无前置时仍经家宽节点访问网站。
+- 选择前置后会重新下载订阅。若选中的前置消失，保留原配置并提示。
 
-## Features
+## 给浏览器环境绑定节点
 
-- **Dual-Engine Native Stealth**: Per-profile **`fingerprint-chromium` (Privacy Browser)** with deterministic 32-bit C++ fingerprint isolation (**zero JS hooks, zero extensions**) or **Official Google Chrome (Standard Chrome)**.
-- **Fail-Closed Zero-Leak Proxies**: Built-in `sing-box` supporting HTTP/HTTPS/SOCKS5/VLESS/VMess/Trojan/SS/Hysteria2/TUIC and Clash YAML/JSON import. Blocks QUIC/UDP, WebRTC, and local DNS leaks; never falls back to direct and cuts CDP if the proxy drops.
-- **Open Control Plane + Guarded CDP**: Built-in **MCP** (HTTP/stdio) and **REST** manage profiles, IP rotation, and cookies; standard **Guarded CDP** lets `@playwright/mcp`, `chrome-devtools-mcp`, Playwright, and Puppeteer drive pages safely.
-- **Anti-Detection & Multi-Agent Isolation**: Blocks external fingerprint/locale overrides and incognito contexts, shapes clicks/scrolls/typing into humanized Bezier curves and keystrokes, and enforces atomic single-owner CDP isolation (`409 PROFILE_BUSY` in both API/CDP responses and App Logs).
-- **100% Local-First**: Zero cloud sync or Cabin telemetry. OS-keychain (`safeStorage`) credential encryption, `.mcbackup` (`scrypt + AES-256-GCM`) offline backups, loopback-only opt-in automation (`127.0.0.1`), and SHA-256 verified components.
+点击 **配置浏览器环境 → 新建环境**，填写环境名称，选择浏览器。在 **代理** 下拉框里选择带订阅名称的节点，例如 `[Demo] Tokyo 01`，点击 **创建环境**，再在环境列表点击 **启动**。
 
-```text
-AI Agent (Claude Code / Cursor / Codex / Windsurf / Cline / Playwright)
-  ├── Control Plane ──► Cabin MCP (/mcp, stdio) · REST (/api/v1/*)
-  └── Data Plane    ──► @playwright/mcp · chrome-devtools-mcp · connectOverCDP
-                             ▼
-             Cabin Guarded CDP (127.0.0.1:18922 · Token Auth · Humanized Input)
-                             ▼
-      Isolated Profiles (fingerprint-chromium / Chrome) ──► Fail-Closed sing-box Tunnel
-```
+![新建浏览器环境时选择标准 Chrome 和订阅节点](docs/images/new-profile-zh.png)
 
-## Install
+## 更新和维护
 
-- **Desktop Installer (Recommended)**: Download the latest release from [GitHub Releases](https://github.com/OliverWalker1122/Cabin/releases) (`Windows .exe`, `Linux .AppImage / .deb`, `macOS Apple Silicon .dmg / .zip`; changes on `main` ship in the next release). Verify with `sha256sum -c SHA256SUMS.txt` or `gh attestation verify <file> --repo OliverWalker1122/Cabin`.
-  > macOS builds target Apple Silicon (`arm64`), are **ad-hoc signed without Apple notarization**, and have build/signature checks without native runtime acceptance; allow via [Apple’s Open Anyway guide](https://support.apple.com/en-us/102445).
-- **Run from Source** (requires Git + Node.js `22.23.4`):
-  ```bash
-  git clone https://github.com/OliverWalker1122/Cabin.git && cd Cabin && npm ci && npm run dev
-  ```
-- **First-Run Wizard**: Confirm your **Data Directory** (or pick another drive like `D:\CabinData`), then click **Install Recommended Components** to download SHA-256 verified `sing-box` and `fingerprint-chromium` (or manage later in **Settings → Components**).
+| 操作 | 在哪里做 |
+| --- | --- |
+| 更新节点 | **环境 → 更新订阅节点**，选择订阅名。也可在 **订阅** 页点击 **更新** |
+| 替换失效的地址 | **订阅 → 更换链接 → 保存并更新**。更新成功后才替换原地址 |
+| 停止订阅 | **取消订阅** 会保留已导入的代理和环境绑定 |
+| 查看软件版本 | 窗口右下角，或 **设置 → 关于 → 检查更新** |
 
-## Manual Usage
+刷新按订阅内的节点名称匹配。同名节点保留原有环境绑定。正在使用的节点需要先停止对应的环境和代理，再更新。上游改名或移除的节点会保留本地副本，可在 **代理** 页确认绑定关系后清理。配置校验通过并不保证节点可联网。
 
-1. **Add a Proxy** *(optional)*: Go to **Proxies → Add Proxy** (or **Batch Import**), paste share URIs, Clash YAML/JSON, or `host:port:user:pass`, save, and run an exit IP check.
-2. **Create a Profile**: Go to **Profiles → New Profile**, enter a name (*set **Quantity** up to 50 for bulk creation with sequential proxies*), choose **Privacy Browser** or **Standard Chrome**, bind a proxy, and click **Create**.
-3. **Launch & Sign In**: Click **Launch**. Timezone auto-aligns to the proxy exit (language defaults to `en-US`, configurable in **Details**), pre-launch safety checks run automatically, and cookies/fingerprints persist across restarts.
-4. **Daily Tools**: Use **Details** for zero-extension JSON/Netscape Cookie import/export, the toolbar for window grid tiling, `··· → Type as Human` for natural typing, and **Settings → General** for `.mcbackup` encrypted backups or switching data folders.
+## 项目说明
 
-## AI Agent Setup
+本仓库基于 [OliverWalker1122/Cabin v0.19.3](https://github.com/OliverWalker1122/Cabin/tree/v0.19.3) 开发，独立发布 Windows 订阅版。上游安装包不包含本仓库新增的订阅功能。
 
-1. **Enable Local Service**: Go to **Settings → Automation & MCP**, turn on **Enable Local CDP & MCP** (`127.0.0.1:18922`, token-authenticated; keep **Humanize CDP Input** on), and click **Test connection**.
-2. **Copy Config (1 Click)**: Open **Quick Connect → Expand**, pick **Playwright MCP**, **DevTools MCP**, or **CDP Script**, and click **Copy Complete Setup** (copies Markdown with the config block + AI playbook and your live token; paste only the config block into your client's local config — JSON for Claude Code/Cursor/Windsurf/Cline, or TOML equivalents for Codex — keep private and rotate via **Reset token** anytime).
-3. **Paste Into Your AI Agent or Script**:
+[源码构建与校验](docs/subscriptions-zh.md) · [自动化与 MCP](docs/automation-zh.md) · [更新日志](CHANGELOG.md) · [反馈问题](https://github.com/syj819/Cabin/issues) · [许可证](LICENSE) · [上游商业许可说明](COMMERCIAL-LICENSE.md)
 
-   **MCP Agents** *(single-task default-slot setup for Claude Code, Cursor, Windsurf, Cline; use TOML in Codex)*:
-   ```json
-   {
-     "mcpServers": {
-       "cabin": { "url": "http://127.0.0.1:18922/t/<ACCESS_TOKEN>/mcp" },
-       "playwright": {
-         "command": "npx",
-         "args": ["-y", "@playwright/mcp@0.0.86", "--cdp-endpoint", "ws://127.0.0.1:18922/t/<ACCESS_TOKEN>/devtools/browser"]
-       }
-     }
-   }
-   ```
-   *(Switch to **DevTools MCP** in Quick Connect for `chrome-devtools-mcp@1.14.0` with `--no-usage-statistics --no-performance-crux`; stdio-only clients can run `node scripts/mcp-stdio.mjs` with `MULTICHROME_API_URL` and `MULTICHROME_API_TOKEN`.)*
-
-   **Playwright / CDP Scripts** *(parallel multi-profile isolation; requires `npm i playwright`)*:
-   ```javascript
-   import { chromium } from 'playwright';
-   const token = process.env.CABIN_TOKEN;
-   const res = await fetch('http://127.0.0.1:18922/api/v1/profiles/start', {
-     method: 'POST',
-     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-     body: JSON.stringify({ name: 'Profile-1' }),
-   });
-   if (!res.ok) throw new Error(await res.text());
-   const { data } = await res.json();
-   const browser = await chromium.connectOverCDP(data.wsEndpoint, { headers: { Authorization: `Bearer ${token}` } });
-   const page = browser.contexts()[0].pages()[0] || (await browser.contexts()[0].newPage());
-   ```
-   *(For parallel agents, always connect to each profile's returned `wsEndpoint` and reuse `browser.contexts()[0]` instead of `newContext()`. Disconnect CDP when done to return the profile to `idle`.)*
-
-4. **Built-in MCP Tools**: Use `list_profiles`, `start_profile`, `stop_profile`, `switch_active_profile`, and `manage_profile` (`create`, `clone`, `rotate_ip`, `clear_cache`, `import_cookies`, `export_cookies`), plus `multichrome://playbook` and `multichrome://diagnostics` for autonomous inspection and recovery.
-
-## Verification
-
-| Layer | Command | Scope |
-| :--- | :--- | :--- |
-| **L1 Unit & V8 Coverage** | `npm test` · `npm run test:coverage` | Domain policies, proxies, MCP/REST & CDP Guard contracts (badges track Ubuntu CI on `main`) |
-| **L2 Security E2E** | `npm run test:e2e` | Offline dual-engine proxy isolation, fail-closed zero leak, WebRTC lock, `lies=0` anti-hook |
-| **L3 Desktop & MCP** | `npm run test:ui` · `npm run test:ui -- --desktop-only` | Full desktop GUI + live Playwright/DevTools MCP & CDP clients (`--desktop-only` runs the desktop GUI subset) |
-| **L4 Live Audit** | `npm run audit:live -- --proxy="<Name>"` | Optional on-demand dual-engine audit on CreepJS, BrowserScan, BrowserLeaks & PixelScan |
-
-Run `npm run ci` locally for lint, type checks, tests, and build. Recorded desktop verification (`0.18.2`): Windows x64 (`39/39`), Linux x64 WSL2 (`26/26`), macOS Apple Silicon (build/ARM64/signature check only); latest `main` checks run in GitHub Actions. See [Verification](docs/verification.md).
-
-## Docs, Community & License
-
-- **Docs**: [Architecture](docs/architecture.md) · [Product](docs/product.md) · [Verification](docs/verification.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Development](docs/development.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
-- **Community**: [LINUX DO](https://linux.do/)
-
-## License
-
-Dual-licensed under **GNU AGPL v3.0 (`AGPL-3.0-only`)** and a **Commercial License** (free for personal and AGPL-3.0 open-source use; closed-source or proprietary integration requires a commercial license). The Cabin name and logo remain reserved trademarks; optional `sing-box` and `fingerprint-chromium` retain upstream licenses. [LICENSE](LICENSE) · [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md)
-
-Cabin is an independent open-source project and is not affiliated with Google LLC. Google Chrome is a trademark of Google LLC.
+项目采用 AGPL-3.0-only。Cabin 名称和图标归原权利人所有。sing-box、Mihomo 和 fingerprint-chromium 分别遵循各自上游许可证。Cabin 与 Google LLC 无关联。

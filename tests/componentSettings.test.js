@@ -8,6 +8,7 @@ import { validateOfficialProjectUrl } from '../electron/domain/officialProjectUr
 
 test('official project links allow component releases and reject lookalike repositories and URL schemes', () => {
     for (const repo of [
+        'syj819/Cabin',
         'OliverWalker1122/Cabin',
         'SagerNet/sing-box',
         'adryfish/fingerprint-chromium',

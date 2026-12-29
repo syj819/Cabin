@@ -101,6 +101,9 @@ async function packageWindows({ outputDirectory, expectedVersion } = {}) {
         'drivers/proxyExitProbe.js',
         'services/environmentService.js',
         'services/proxyService.js',
+        'services/subscriptions.js',
+        'drivers/mihomoCore.js',
+        'domain/mihomoConfig.js',
         'services/kernelService.js',
         'app/applicationLogs.js',
     ]) {
@@ -118,7 +121,8 @@ module.exports = { packageWindows };
 
 if (require.main === module) {
     const { values } = parseArgs({ options: { output: { type: 'string' } } });
-    packageWindows({ outputDirectory: values.output }).catch(() => {
+    packageWindows({ outputDirectory: values.output }).catch((error) => {
+        console.error(error.message);
         console.error('WINDOWS_PACKAGE_FAILED');
         process.exitCode = 1;
     });

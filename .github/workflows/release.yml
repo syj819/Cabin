@@ -1,9 +1,7 @@
 name: Release
 
 on:
-  push:
-    tags:
-      - 'v*'
+  # The Windows subscription edition is released manually.
   workflow_dispatch:
 
 concurrency:

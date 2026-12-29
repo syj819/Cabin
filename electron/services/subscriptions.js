@@ -167,7 +167,7 @@ export function createSubscriptionService(integration, download = downloadSubscr
             if (input.route && rejected.has(input.route.key)) throw new Error('前置代理配置校验失败，已保留原配置');
             if (!checked.length) {
                 if (issues.some(issue => issue.reason === 'missingMihomo')) {
-                    throw new Error('未找到 Mihomo，请安装 Clash Verge 或设置 CABIN_MIHOMO_PATH');
+                    throw new Error('未找到 Mihomo，请在订阅页安装');
                 }
                 throw new Error('全部节点校验失败，请检查节点配置和代理内核');
             }

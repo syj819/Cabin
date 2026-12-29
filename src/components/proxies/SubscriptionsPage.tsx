@@ -34,7 +34,7 @@ function SkipDetails({ item }: { item: ProxySubscription }) {
     </span>;
     const reasons: Record<string, string> = {
         ssr: t('SSR 参数无效或包含代理链', 'Invalid SSR configuration or chain'),
-        missingMihomo: t('请安装 Clash Verge 或指定 CABIN_MIHOMO_PATH', 'Install Clash Verge or set CABIN_MIHOMO_PATH'),
+        missingMihomo: t('请安装 Mihomo 后更新订阅', 'Install Mihomo and refresh'),
         missingHop: t('前置节点已失效，保留原配置', 'Hop missing. Previous configuration retained'),
         mihomo: t('未通过 Mihomo 配置校验', 'Rejected by Mihomo'),
         chain: t('需要前置代理，暂不支持 dialer-proxy 链式连接', 'Requires an unsupported dialer-proxy chain'),
@@ -78,6 +78,7 @@ export default function SubscriptionsPage({ proxies, onRefresh, onProfiles }: {
     const css = useStyles();
     const { t } = useI18n();
     const api = getSubscriptionsApi();
+    const [core, setCore] = useState<{ available: boolean; canInstall: boolean }>();
     const [items, setItems] = useState<ProxySubscription[]>([]);
     const [name, setName] = useState('');
     const [url, setUrl] = useState('');
@@ -91,10 +92,25 @@ export default function SubscriptionsPage({ proxies, onRefresh, onProfiles }: {
 
     useEffect(() => {
         let active = true;
+        api?.mihomo().then(value => { if (active) setCore(value); }).catch(() => {});
         api?.list().then(list => { if (active) setItems(list); })
             .catch(() => { if (active) setError(t('无法读取订阅', 'Could not load subscriptions')); });
         return () => { active = false; };
     }, [api, t]);
+
+    async function installCore() {
+        if (!api || busy) return;
+        setBusy('install');
+        setError('');
+        setMessage('');
+        try {
+            await api.installMihomo();
+            setCore(await api.mihomo());
+            setMessage(t('Mihomo 已安装。请更新已有订阅以导入之前跳过的节点。', 'Mihomo installed. Refresh your subscriptions to import skipped nodes.'));
+        } catch {
+            setError(t('Mihomo 安装失败。请检查 GitHub 连接，或安装 Clash Verge 后重试。', 'Mihomo installation failed. Check GitHub connectivity or install Clash Verge.'));
+        } finally { setBusy(''); }
+    }
 
     async function update(id = '', remove = false, newUrl?: string, route?: { key: string; via: string }) {
         if (!api || busy) return;
@@ -128,10 +144,16 @@ export default function SubscriptionsPage({ proxies, onRefresh, onProfiles }: {
             <div className={css.row}>
                 <div className={css.grow}>
                     <h2 style={{ margin: 0 }}>{t('订阅', 'Subscriptions')}</h2>
-                    <span className={css.muted}>{t('只导入 Clash YAML 节点，忽略分流规则和策略组。', 'Only Clash YAML nodes are imported. Rules and groups are ignored.')}</span>
+                    <span className={css.muted}>{t('导入 Clash YAML 节点，忽略分流规则。', 'Import Clash YAML nodes without routing rules.')}</span>
                 </div>
                 <Button onClick={onProfiles}>{t('配置浏览器环境', 'Open profiles')}</Button>
             </div>
+            {core && !core.available && <div className={css.row}>
+                <span className={css.grow}>{t('SSR 和家宽 VLESS 需要 Mihomo。', 'SSR and residential VLESS require Mihomo.')}</span>
+                {core.canInstall ? <Button disabled={!!busy} onClick={installCore}>
+                    {busy === 'install' ? t('正在下载并校验…', 'Downloading and verifying…') : t('安装 Mihomo', 'Install Mihomo')}
+                </Button> : <span>CABIN_MIHOMO_PATH</span>}
+            </div>}
             <form className={css.card} onSubmit={event => { event.preventDefault(); void update(); }}>
                 <div className={css.row} style={{ alignItems: 'end' }}>
                     <Field label={t('订阅名称', 'Name')} required>

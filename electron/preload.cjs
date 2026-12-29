@@ -11,6 +11,8 @@ try {
     // 暴露给渲染进程的安全API
     contextBridge.exposeInMainWorld('electronAPI', {
         subscriptions: {
+            mihomo: () => ipcRenderer.invoke('subscriptions:mihomo'),
+            installMihomo: () => ipcRenderer.invoke('subscriptions:install-mihomo'),
             list: () => ipcRenderer.invoke('subscriptions:list'),
             sync: input => ipcRenderer.invoke('subscriptions:sync', input),
             remove: id => ipcRenderer.invoke('subscriptions:remove', id),

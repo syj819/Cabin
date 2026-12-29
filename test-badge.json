@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "label": "tests",
+  "message": "316/316 passed (100%)",
+  "color": "16a34a",
+  "metrics": {
+    "hasTestSummary": true,
+    "testsTotal": 316,
+    "testsPassed": 316,
+    "testsFailed": 0,
+    "testsCancelled": 0,
+    "commitSha": "2d84ca264315fd0d05383c652fb335976048e336",
+    "runnerOs": "Linux",
+    "suite": "l1-unit-integration",
+    "exitCode": 0
+  }
+}

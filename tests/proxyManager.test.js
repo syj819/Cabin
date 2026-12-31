@@ -898,3 +898,42 @@ test('refreshExitInfo prefers single-RTT latencyMs reported by exitProbe over to
     assert.equal(second.latencyMs, 909);
     await manager.closeAll();
 });
+
+test('two-hop proxy uses live node references, persists and locks dependencies', async () => {
+    const { manager, options, calls } = fixture();
+    const a = await manager.save(simpleInput());
+    const b = await manager.save({ ...simpleInput(), name: 'exit', host: 'exit.example.com' });
+    const input = { mode: 'chain', name: 'pair', chain: [a.id, b.id] };
+    const pair = await manager.save(input);
+    assert.deepEqual(pair.chain, input.chain);
+    assert.equal(pair.protocol, 'chain');
+    assert.equal(a.chainEligible, true);
+    assert.equal(JSON.stringify(manager.list()).includes(TEST_PASSWORD), false);
+    assert.equal(manager.getConfig(pair.id).json.includes(TEST_PASSWORD), false);
+    const reopened = new ProxyManager(options);
+    await assert.rejects(reopened.remove(a.id), /引用/);
+    await reopened.save({ ...simpleInput(), id: a.id, host: 'new.example.com' });
+    await reopened.ensureStarted(pair.id);
+    const { outbounds, route } = calls.started.at(-1);
+    assert.equal(outbounds[0].server, 'new.example.com');
+    assert.equal(outbounds[1].server, 'exit.example.com');
+    assert.equal(outbounds[1].detour, outbounds[0].tag);
+    assert.equal(route.final, outbounds[1].tag);
+    await assert.rejects(reopened.save({ ...simpleInput(), id: a.id }), /停止/);
+    await reopened.stop(pair.id);
+    const reversed = await reopened.save({ ...input, id: pair.id, chain: [b.id, a.id] });
+    assert.equal(reversed.id, pair.id);
+    await reopened.remove(pair.id);
+    await reopened.remove(a.id);
+});
+
+test('reject missing, duplicate, nested, direct or more than two hops', async () => {
+    const { manager } = fixture();
+    const a = await manager.save(simpleInput());
+    const b = await manager.save({ ...simpleInput(), name: 'exit', host: 'exit.example.com' });
+    const save = chain => manager.save({ mode: 'chain', name: 'pair', chain });
+    const pair = await save([a.id, b.id]);
+    for (const ids of [[a.id], [a.id, a.id], [a.id, 'missing'], [a.id, pair.id],
+        [a.id, manager.list()[0].id], [a.id, b.id, pair.id]]) await assert.rejects(save(ids));
+    assert.equal(userProxies(manager).length, 3);
+});

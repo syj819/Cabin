@@ -39,6 +39,7 @@ import BatchImportProxiesDialog from './BatchImportProxiesDialog';
 import ProxyActionDialogs from './ProxyActionDialogs';
 import ProxyConfigDrawer from './ProxyConfigDrawer';
 import ProxyDetailsPanel from './ProxyDetailsPanel';
+import ProxyChainDialog from './ProxyChainDialog';
 import ProxyEditorDrawer from './ProxyEditorDrawer';
 import ProxyTableRow from './ProxyTableRow';
 import { useProxiesStyles } from './proxiesStyles';
@@ -88,6 +89,11 @@ const ProxiesPage: React.FC<ProxiesPageProps> = ({
         onEnvironmentChanged,
     });
 
+    const [chainEditor, setChainEditor] = useState<ManagedProxy | 'new' | null>(null);
+    const editProxy = (proxy: ManagedProxy) => {
+        if (proxy.chain) setChainEditor(proxy);
+        else void ctrl.openEditor(proxy);
+    };
     const [removal, setRemoval] = useState<string[] | null>(null);
     const selectableFiltered = ctrl.filtered.filter((p) => !p.isBuiltin);
     const visibleSelected = selectableFiltered.filter(p => ctrl.selectedProxyIds.has(p.id)).length;
@@ -193,6 +199,10 @@ const ProxiesPage: React.FC<ProxiesPageProps> = ({
                             }}
                         >
                             {t('批量导入', 'Batch Import')}
+                        </Button>
+                        <Button disabled={!!ctrl.busy || !!ctrl.batchChecking}
+                            onClick={() => setChainEditor('new')}>
+                            {t('创建链式代理', 'New Proxy Chain')}
                         </Button>
                         <Button
                             appearance="primary"
@@ -492,7 +502,7 @@ const ProxiesPage: React.FC<ProxiesPageProps> = ({
                                                     )
                                                 }
                                                 onEdit={() =>
-                                                    void ctrl.openEditor(proxy)
+                                                    editProxy(proxy)
                                                 }
                                                 onAssign={() =>
                                                     ctrl.startAssignProxy(proxy)
@@ -551,7 +561,7 @@ const ProxiesPage: React.FC<ProxiesPageProps> = ({
                     busy={ctrl.busy}
                     onClose={() => onToggleDetails(false)}
                     onToggleService={ctrl.handleToggleService}
-                    onEdit={(proxy) => void ctrl.openEditor(proxy)}
+                    onEdit={(proxy) => editProxy(proxy)}
                     onAssign={ctrl.startAssignProxy}
                     onViewConfig={(proxy) => void ctrl.loadConfig(proxy.id)}
                     onInspectLogs={onInspectLogs}
@@ -564,6 +574,14 @@ const ProxiesPage: React.FC<ProxiesPageProps> = ({
                 />
             )}
 
+            {chainEditor && <ProxyChainDialog proxies={proxies}
+                initial={chainEditor === 'new' ? undefined : chainEditor}
+                onClose={() => setChainEditor(null)}
+                onSaved={id => {
+                    setChainEditor(null);
+                    onRefreshProxies();
+                    onSelectProxy(id);
+                }} />}
             <ProxyEditorDrawer
                 editor={ctrl.editor}
                 onChange={ctrl.setEditor}
@@ -642,7 +660,7 @@ const ProxiesPage: React.FC<ProxiesPageProps> = ({
                     onSelectProxy(proxy.id);
                     onToggleDetails(true);
                 }}
-                onEdit={(proxy) => void ctrl.openEditor(proxy)}
+                onEdit={(proxy) => editProxy(proxy)}
                 onStartAssign={ctrl.startAssignProxy}
                 onRefreshExit={(proxy) => void ctrl.refreshExitInfo(proxy)}
                 onInspectLogs={onInspectLogs}

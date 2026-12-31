@@ -404,7 +404,7 @@ const CreateEnvironmentModal: React.FC<CreateEnvironmentModalProps> = ({
                                                           '本机直连（绕过系统 TUN）',
                                                           'Direct (Bypass TUN)',
                                                       )
-                                                    : `${formatProxyDisplayName(item, t)} (${item.protocol.toUpperCase()})`}
+                                                    : `${formatProxyDisplayName(item, t)} (${item.chain ? t('链式代理', 'Chain') : item.protocol.toUpperCase()})`}
                                             </option>
                                         ))}
                                     </Select>

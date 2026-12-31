@@ -1,3 +1,4 @@
+import { resolveChain, validateChain } from '../domain/proxyChain.js';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { mihomoCore } from '../drivers/mihomoCore.js';
@@ -301,7 +302,9 @@ export class ProxyService {
             name: record.name,
             mode: meta?.mode || 'json',
             protocol: meta?.protocol || 'sing-box',
-            host: meta?.host || '',
+            ...(meta?.chain ? { chain: [...meta.chain] } : {}),
+            ...(meta?.chainEligible ? { chainEligible: true } : {}),
+            host: meta?.chain ? meta.chain.map(id => this.repository.findById(id)?.name || '?').join(' → ') : meta?.host || '',
             port: meta?.port || 0,
             username: meta?.username || '',
             hasPassword: Boolean(meta?.hasPassword),
@@ -361,6 +364,7 @@ export class ProxyService {
             };
         }
         const data = this.repository.decodePayload(this.find(id));
+        if (data.chain) throw new Error('请使用链式代理编辑器');
         if (data.mihomo) throw new Error('Mihomo 节点请在「订阅」页更新或选择前置代理');
         const rotationUrl = data.rotationUrl || '';
         if (data.mode === 'direct' && !asJson) {
@@ -421,7 +425,7 @@ export class ProxyService {
                 coreVersion: this.core.getInfo().version,
             };
         }
-        const decoded = this.repository.decodePayload(record);
+        const decoded = this.resolvePayload(record);
         if (decoded.mihomo) {
             const spec = buildMihomoConfig(decoded.mihomo, runtime?.port || 0);
             if (!reveal) spec.proxies = spec.proxies.map(({ type, name, server, port }) => ({ type, name, server, port }));
@@ -456,7 +460,24 @@ export class ProxyService {
         };
     }
 
+    resolvePayload(record) {
+        const data = this.repository.decodePayload(record);
+        if (!data.chain) return data;
+        return resolveChain(data.chain, record.id, id =>
+            this.repository.decodePayload(this.repository.find(id)));
+    }
+
+    dependentChains(id) {
+        return this.records.filter(record =>
+            this.repository.resolveSummaryMetadata(record).meta?.chain?.includes(id));
+    }
+
     assertStopped(id) {
+        for (const chain of this.dependentChains(id)) this.assertRuntimeStopped(chain.id);
+        this.assertRuntimeStopped(id);
+    }
+
+    assertRuntimeStopped(id) {
         const runtime = this.runtimes.get(id);
         if (
             runtime?.handle ||
@@ -575,7 +596,12 @@ export class ProxyService {
             }
         }
         let data;
-        if (input.mode === 'direct') {
+        if (input.mode === 'chain') {
+            if (previous && !previousDecoded?.chain) throw new Error('不能将普通节点改为链式代理');
+            data = { mode: 'chain', chain: validateChain(input.chain, input.id) };
+        } else if (previousDecoded?.chain) {
+            throw new Error('请使用链式代理编辑器');
+        } else if (input.mode === 'direct') {
             const direct = normalizeDirectProxySpec({
                 interfaceName: input.interfaceName,
                 dnsPreset: input.dnsPreset,
@@ -654,13 +680,16 @@ export class ProxyService {
         } else {
             delete data.rotationUrl;
         }
-        await this.core.check(
-            buildSingboxConfig(data.config, 0, {
+        const resolved = data.chain ? resolveChain(data.chain, input.id, id =>
+            this.repository.decodePayload(this.repository.find(id))) : data;
+        if (resolved.mihomo) await mihomoCore.check(buildMihomoConfig(resolved.mihomo, 0));
+        else await this.core.check(
+            buildSingboxConfig(resolved.config, 0, {
                 allowDirect: data.mode === 'direct',
                 ipVersion:
                     data.mode === 'direct'
                         ? undefined
-                        : normalizeProxyIpVersion(data.ipVersion, 'dual'),
+                        : normalizeProxyIpVersion(resolved.ipVersion, 'dual'),
             }),
         );
         if (this.closed) throw new Error('代理服务正在退出');
@@ -674,7 +703,7 @@ export class ProxyService {
         };
         this.repository.saveRecord(record, data, Boolean(previous));
         this.runtimes.delete(record.id);
-        this.addLog(record.id, 'info', 'sing-box 配置校验通过，已加密保存');
+        this.addLog(record.id, 'info', data.chain ? '代理链校验通过，已加密保存' : 'sing-box 配置校验通过，已加密保存');
         this.notifyChange('state', record.id);
         return this.summary(record);
     }
@@ -866,6 +895,11 @@ export class ProxyService {
         }
         this.find(id);
         this.assertStopped(id);
+        if (this.dependentChains(id).length) {
+            const error = new Error('此节点已被链式代理引用，请先修改或删除对应的链');
+            error.code = 'PROXY_IN_USE';
+            throw error;
+        }
         this.repository.removeRecord(id);
         this.runtimes.delete(id);
         this.stopGenerations.delete(id);
@@ -1049,7 +1083,9 @@ export class ProxyService {
                 continue;
             }
             let normalizedData;
-            if (rawData.mihomo) {
+            if (rawData.chain) {
+                normalizedData = { mode: 'chain', chain: validateChain(rawData.chain, id) };
+            } else if (rawData.mihomo) {
                 buildMihomoConfig(rawData.mihomo, 0);
                 normalizedData = { mode: 'json', mihomo: rawData.mihomo.map(normalizeMihomoNode) };
             } else if (rawData.mode === 'direct' && rawData.direct) {
@@ -1444,7 +1480,7 @@ export class ProxyService {
                     interfaceName: boundInterface,
                 });
             } else {
-                const decoded = this.repository.decodePayload(record);
+                const decoded = this.resolvePayload(record);
                 mihomo = decoded.mihomo;
                 isDirect = decoded.mode === 'direct';
                 boundInterface = isDirect

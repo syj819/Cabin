@@ -361,6 +361,8 @@ export interface NetworkInterfaceOption {
 }
 
 export interface ManagedProxy {
+    chain?: [string, string];
+    chainEligible?: boolean;
     id: string;
     name: string;
     isBuiltin?: boolean;
@@ -407,6 +409,7 @@ export interface DirectProxyInput {
 }
 
 export type ProxyInput =
+    | { id?: string; name: string; mode: 'chain'; chain: [string, string] }
     | SimpleProxyInput
     | DirectProxyInput
     | {

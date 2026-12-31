@@ -40,6 +40,7 @@ import InfoTip from '../common/InfoTip';
 import type { ProxiesStyles } from './proxiesStyles';
 
 export function formatProtocolLabel(protocol: string, isEn = true): string {
+    if (protocol === 'chain') return isEn ? 'Chain' : '链式代理';
     const lower = protocol.toLowerCase();
     if (lower === 'direct') return isEn ? 'Direct' : '直连';
     if (lower === 'shadowsocks' || lower === 'ss') return 'Shadowsocks';
@@ -229,7 +230,7 @@ const ProxyTableRow: React.FC<ProxyTableRowProps> = ({
                             )}
                             {isDirect && directAdapter
                                 ? ` · ${directAdapter}`
-                                : proxy.host && proxy.port
+                                : proxy.chain ? ' · ' + proxy.host : proxy.host && proxy.port
                                   ? ` · ${proxy.host}:${proxy.port}${ipStackSuffix}`
                                   : ipStackSuffix}
                         </span>

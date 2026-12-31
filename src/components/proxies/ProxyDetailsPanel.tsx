@@ -665,7 +665,7 @@ const ProxyDetailsPanel: React.FC<ProxyDetailsPanelProps> = ({
                             title={
                                 isDirect
                                     ? directAdapter
-                                    : proxy.host && proxy.port
+                                    : proxy.chain ? proxy.host : proxy.host && proxy.port
                                       ? `${proxy.host}:${proxy.port}`
                                       : 'sing-box JSON'
                             }
@@ -673,7 +673,7 @@ const ProxyDetailsPanel: React.FC<ProxyDetailsPanelProps> = ({
                         >
                             {isDirect
                                 ? directAdapter || t('未指定', 'Unset')
-                                : proxy.host && proxy.port
+                                : proxy.chain ? proxy.host : proxy.host && proxy.port
                                   ? `${proxy.host}:${proxy.port}`
                                   : t(
                                         '由 sing-box JSON 定义',

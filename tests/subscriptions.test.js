@@ -1,3 +1,4 @@
+import { resolveChain } from '../electron/domain/proxyChain.js';
 import test from 'node:test';
 import { buildMihomoConfig } from '../electron/domain/mihomoConfig.js';
 import assert from 'node:assert/strict';
@@ -130,4 +131,16 @@ test('Download, refresh, retain profile references and unsubscribe', async t => 
     await remove(id);
     assert.deepEqual(list(), []);
     assert.equal(proxy().port, 8000);
+});
+
+test('independent Trojan and residential VLESS form an ordered Mihomo chain', () => {
+    const home = parseSubscription(homeYaml).candidates.get('Home');
+    const entry = parseSubscription('proxies:\n  - { name: Relay, type: trojan, server: relay.example.org, port: 443, password: example }').candidates.get('Relay');
+    const { mihomo } = resolveChain(['entry', 'exit'], 'chain', id => id === 'entry' ? entry : home);
+    const config = buildMihomoConfig(mihomo, 0);
+    assert.equal(config.proxies[0].type, 'vless');
+    assert.equal(config.proxies[1].type, 'trojan');
+    assert.equal(config.proxies[0]['dialer-proxy'], config.proxies[1].name);
+    assert.deepEqual(config.rules, ['MATCH,Cabin-Exit']);
+    assert.equal(home.mihomo.length, 1);
 });

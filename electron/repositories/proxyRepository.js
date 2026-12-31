@@ -1,3 +1,4 @@
+import { isChainMember } from '../domain/proxyChain.js';
 import path from 'node:path';
 import {
     AUTO_DIRECT_INTERFACE,
@@ -21,9 +22,11 @@ export function buildRecordCacheToken(record) {
 }
 
 export function extractSummaryMetadata(data) {
+    if (data?.chain) return { mode: 'json', protocol: 'chain', chain: [...data.chain],
+        host: '', port: 0, endpointKey: 'chain:' + data.chain.join('/'), hasPassword: false };
     if (data?.mihomo) {
         const { type, server, port } = data.mihomo[0];
-        return { mode: 'json', protocol: type, host: server, port, hasPassword: true,
+        return { chainEligible: isChainMember(data), mode: 'json', protocol: type, host: server, port, hasPassword: true,
             username: '', endpointKey: type + '://' + server + ':' + port };
     }
     if (data?.mode === 'direct') {
@@ -56,6 +59,7 @@ export function extractSummaryMetadata(data) {
     ].find((item) => item.tag === config?.route?.final);
     const simple = data?.simple;
     return {
+        chainEligible: isChainMember(data),
         mode: data?.mode || 'json',
         protocol: simple?.protocol || main?.type || 'sing-box',
         host: simple?.host || main?.server || '',

@@ -2,6 +2,15 @@
 
 This file records Cabin releases and earlier MultiChrome history.
 
+## [0.21.0] - 2026-12-31
+
+### Two-hop proxy chains
+
+- Create a named chain from Subscriptions or Proxies. Choose one entry and one exit across feeds or locally saved nodes.
+- Select the chain in new or existing browser profiles. Editing the chain preserves its ID and profile bindings.
+- Resolve both nodes on startup, prevent deletion of referenced nodes, and reject direct routes, nested chains and duplicate hops.
+- Retain existing subscription routes. Restore a legacy exit to standalone mode before adding it to a new chain.
+
 ## [0.20.0] - 2026-12-30
 
 ### Windows subscription edition

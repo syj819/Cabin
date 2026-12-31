@@ -1,6 +1,9 @@
 // Construct a new, single-route HTTP proxy. Never pass through subscription
 // listeners, external controllers, scripts, providers, interfaces or rules.
 const fields = {
+    http: ['username', 'password', 'tls', 'sni', 'skip-cert-verify'],
+    socks5: ['username', 'password'],
+    ss: ['cipher', 'password'],
     ssr: ['cipher', 'password', 'protocol', 'protocol-param', 'obfs', 'obfs-param'],
     trojan: ['password', 'sni', 'skip-cert-verify', 'client-fingerprint'],
     vless: ['uuid', 'flow', 'network', 'tls', 'servername', 'client-fingerprint',

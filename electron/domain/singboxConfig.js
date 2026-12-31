@@ -437,6 +437,7 @@ const NON_DIALER_OUTBOUND_TYPES = new Set([
 function withSafeDialDefaults(outbound) {
     if (
         !isObject(outbound) ||
+        outbound.detour ||
         NON_DIALER_OUTBOUND_TYPES.has(outbound.type) ||
         typeof outbound.server !== 'string' ||
         !outbound.server.trim()

@@ -1,6 +1,6 @@
-# Cabin 订阅版 · v0.20.0
+# Cabin 订阅版 · v0.21.0
 
-**Windows x64**　[下载安装包](https://github.com/syj819/Cabin/releases/download/v0.20.0/Cabin-Setup-0.20.0-x64.exe) · [版本说明与校验值](https://github.com/syj819/Cabin/releases/tag/v0.20.0) · [English](README_EN.md)
+**Windows x64**　[下载安装包](https://github.com/syj819/Cabin/releases/download/v0.21.0/Cabin-Setup-0.21.0-x64.exe) · [版本说明与校验值](https://github.com/syj819/Cabin/releases/tag/v0.21.0) · [English](README_EN.md)
 
 为每个浏览器环境单独选择浏览器内核和代理节点。粘贴一次 Clash YAML 订阅地址，就可以在新建环境时选择节点，以后直接在环境页更新。
 
@@ -8,7 +8,7 @@
 
 ## 第一次安装
 
-1. 下载并运行 **Cabin-Setup-0.20.0-x64.exe**。这是未签名的 Windows 安装包。请核对仓库来源和 [SHA-256](https://github.com/syj819/Cabin/releases/download/v0.20.0/SHA256SUMS.txt)。下载页中的 Source code 是开发用源码。
+1. 下载并运行 **Cabin-Setup-0.21.0-x64.exe**。这是未签名的 Windows 安装包。请核对仓库来源和 [SHA-256](https://github.com/syj819/Cabin/releases/download/v0.21.0/SHA256SUMS.txt)。下载页中的 Source code 是开发用源码。
 2. 首次启动时确认数据目录，点击 **安装推荐组件**。也可以选择 **稍后安装**，再到 **设置 → 组件** 按需下载。点击窗口顶部的 **EN** 可切换到中文。
 3. 进入左侧 **订阅**。如果要用 SSR 或家宽 VLESS，且页面提示缺少 Mihomo，点击 **安装 Mihomo**。已检测到本机 Clash Verge 内核时会直接复用，无需打开 Clash Verge。
 
@@ -25,11 +25,12 @@
 
 展开 **本地节点** 查看名称与协议。如果有节点未导入，展开 **跳过原因** 查看明细。下图使用示例数据。
 
-![订阅页中的更新、更换链接、前置代理和本地节点](docs/images/subscriptions-zh.png)
+![旧版订阅页示意，当前版本的前置选择已替换为创建链式代理](docs/images/subscriptions-zh.png)
 
 - 支持返回 Clash YAML 的 HTTP 或 HTTPS 链接，文件上限 1 MiB。支持 YAML 里的 SSR 节点，暂不支持独立的 SSR Base64 订阅。
-- 忽略分流规则。对于引用名称包含「家宽前置代理」的选择组的 VLESS，可以选 **无前置**，也可以选组内独立的 Trojan 或 SSR 节点。无前置时仍经家宽节点访问网站。
-- 选择前置后会重新下载订阅。若选中的前置消失，保留原配置并提示。
+- 在订阅卡片点击 **创建链式代理**，输入名称，选择前置节点和出口节点，再点击 **保存**。也可从「代理」页创建。可以跨订阅选择，也可以组合手动添加的节点。
+- 在新建或编辑浏览器环境时，从 **代理** 中选中已保存的链。访问顺序为浏览器 → 前置 → 出口 → 网站。修改链不会改变已绑定的环境。
+- 只支持两个不同的独立节点。不能选择直连、另一条链或复杂多出口配置。部分协议组合不兼容，保存时由对应内核校验。旧版已有前置会保留，需先恢复为独立出口才能参与新链。
 
 ## 给浏览器环境绑定节点
 

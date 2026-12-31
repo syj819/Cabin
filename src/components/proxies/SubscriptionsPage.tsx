@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Button, Field, Input, Select, Spinner, makeStyles, tokens } from '@fluentui/react-components';
+import { Button, Field, Input, Spinner, makeStyles, tokens } from '@fluentui/react-components';
 import { AddRegular, ArrowSyncRegular, DeleteRegular } from '@fluentui/react-icons';
+import ProxyChainDialog from './ProxyChainDialog';
 import { useI18n } from '../../i18n';
 import { getSubscriptionsApi } from '../../services/proxyApi';
 import type { ManagedProxy, ProxySubscription } from '../../types';
@@ -78,6 +79,7 @@ export default function SubscriptionsPage({ proxies, onRefresh, onProfiles }: {
     const css = useStyles();
     const { t } = useI18n();
     const api = getSubscriptionsApi();
+    const [editor, setEditor] = useState<{ preferred: string[]; initial?: ManagedProxy }>();
     const [core, setCore] = useState<{ available: boolean; canInstall: boolean }>();
     const [items, setItems] = useState<ProxySubscription[]>([]);
     const [name, setName] = useState('');
@@ -201,15 +203,31 @@ export default function SubscriptionsPage({ proxies, onRefresh, onProfiles }: {
                     <Button onClick={() => setConfirm('')}>{t('返回', 'Back')}</Button>
                     <Button appearance="primary" onClick={() => update(item.id, true)}>{t('确认取消订阅', 'Confirm')}</Button>
                 </div>}
-                {item.routes.map(route => <Field key={route.key}
-                    label={route.key + t(' · 前置代理', ' · Upstream proxy')}
-                    hint={t('选择后自动更新。无前置仍通过家宽节点访问网站。', 'Changes refresh the subscription. Without a hop, traffic still uses the residential proxy.')}>
-                    <Select disabled={!!busy} value={route.via} onChange={(_, data) =>
-                        void update(item.id, false, undefined, { key: route.key, via: data.value })}>
-                        <option value="">{t('无前置', 'No upstream proxy')}</option>
-                        {route.options.map(option => <option value={option} key={option}>{option}</option>)}
-                    </Select>
-                </Field>)}
+                <div className={css.row}>
+                    <Button icon={<AddRegular />} disabled={!!busy}
+                        onClick={() => setEditor({ preferred: item.nodeIds })}>
+                        {t('创建链式代理', 'Create Proxy Chain')}
+                    </Button>
+                    <span className={css.muted}>{t('自选前置和出口，可跨订阅组合。', 'Choose an entry and exit across subscriptions.')}</span>
+                </div>
+                {proxies.filter(p => p.chain?.some(id => item.nodeIds.includes(id))).map(p =>
+                    <div key={p.id} className={css.row}>
+                        <div className={css.grow}>
+                            <strong>{p.name}</strong>
+                            <div className={css.muted}>{p.host}</div>
+                        </div>
+                        <Button disabled={!!busy || p.status === 'running'}
+                            onClick={() => setEditor({ preferred: item.nodeIds, initial: p })}>
+                            {t('编辑', 'Edit')}
+                        </Button>
+                    </div>)}
+                {item.routes.filter(route => route.via).map(route =>
+                    <div className={css.row} key={route.key}>
+                        <span className={css.grow}>{t('旧版前置', 'Legacy route')} · {route.via} → {route.key}</span>
+                        <Button disabled={!!busy} onClick={() => update(item.id, false, undefined, { key: route.key, via: '' })}>
+                            {t('恢复为独立出口', 'Restore standalone exit')}
+                        </Button>
+                    </div>)}
                 <details>
                     <summary style={{ cursor: 'pointer' }}>{t(`本地节点（${item.nodeIds.length}）`, `Local nodes (${item.nodeIds.length})`)}</summary>
                     <div className={css.list}>
@@ -225,5 +243,12 @@ export default function SubscriptionsPage({ proxies, onRefresh, onProfiles }: {
                 <SkipDetails item={item} />
             </article>)}
         </div>
+        {editor && <ProxyChainDialog {...editor} proxies={proxies} onClose={() => setEditor(undefined)}
+            onSaved={() => {
+                setEditor(undefined);
+                setError('');
+                setMessage(t('代理链已保存，可在浏览器环境中选择。', 'Chain saved. Select it in your profile settings.'));
+                onRefresh();
+            }} />}
     </section>;
 }

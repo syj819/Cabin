@@ -1,6 +1,6 @@
 {
     "name": "cabin",
-    "version": "0.19.3",
+    "version": "0.20.0",
     "type": "module",
     "description": "Open-source, AI-first, local-first browser for isolated profiles and guarded automation",
     "main": "dist/electron/main.js",
@@ -41,12 +41,12 @@
     },
     "repository": {
         "type": "git",
-        "url": "https://github.com/OliverWalker1122/Cabin.git"
+        "url": "https://github.com/syj819/Cabin.git"
     },
     "bugs": {
-        "url": "https://github.com/OliverWalker1122/Cabin/issues"
+        "url": "https://github.com/syj819/Cabin/issues"
     },
-    "homepage": "https://github.com/OliverWalker1122/Cabin#readme",
+    "homepage": "https://github.com/syj819/Cabin#readme",
     "license": "AGPL-3.0-only",
     "dependencies": {
         "@fluentui/react-components": "^9.75.2",

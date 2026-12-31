@@ -40,7 +40,7 @@ import {
     validateString,
 } from './validators.js';
 
-const APP_REPO = 'OliverWalker1122/Cabin';
+const APP_REPO = 'syj819/Cabin';
 const APP_REPO_URL = 'https://github.com/' + APP_REPO;
 const APP_RELEASES_API_URL = 'https://api.github.com/repos/' + APP_REPO + '/releases/latest';
 

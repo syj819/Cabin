@@ -1,8 +1,15 @@
+import { configureMihomo, hasMihomo } from '../drivers/mihomoCore.js';
+import { installMihomo } from '../drivers/mihomoInstaller.js';
 import { createSubscriptionService } from '../services/subscriptions.js';
 import { BUILTIN_DIRECT_PROXY_ID } from '../domain/singboxConfig.js';
 
 export function registerProxyIpc({ ipcMain, integration, validateId }) {
     const manager = integration.proxyManager;
+    configureMihomo(manager.configDirectory);
+    ipcMain.handle('subscriptions:mihomo', () => ({
+        available: hasMihomo(), canInstall: process.platform === 'win32' && process.arch === 'x64',
+    }));
+    ipcMain.handle('subscriptions:install-mihomo', () => installMihomo(manager.configDirectory));
     const subscriptions = createSubscriptionService(integration);
     ipcMain.handle('subscriptions:list', () => subscriptions.list());
     ipcMain.handle('subscriptions:sync', (_, input) => subscriptions.sync(input));

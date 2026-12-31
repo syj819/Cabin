@@ -1,4 +1,5 @@
 const OFFICIAL_REPOSITORIES = [
+    '/syj819/cabin',
     '/oliverwalker1122/cabin',
     '/sagernet/sing-box',
     '/adryfish/fingerprint-chromium',

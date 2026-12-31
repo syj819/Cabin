@@ -2,6 +2,15 @@
 
 This file records Cabin releases and earlier MultiChrome history.
 
+## [0.20.0] - 2026-12-30
+
+### Windows subscription edition
+
+- Import Clash YAML subscriptions, refresh nodes by name, and inspect skipped entries.
+- Use Mihomo for SSR and residential VLESS with optional first-hop selection.
+- Install a verified Mihomo binary from Subscriptions on Windows x64.
+- Check for updates in syj819/Cabin. Upstream history follows below.
+
 ## [0.19.3] - 2026-12-11
 
 ### Changed

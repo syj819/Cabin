@@ -34,7 +34,7 @@ const AboutSettingsPanel: React.FC<AboutSettingsPanelProps> = ({
     const [updateError, setUpdateError] = useState('');
 
     const handleOpenRepo = async (
-        url = 'https://github.com/OliverWalker1122/Cabin',
+        url = 'https://github.com/syj819/Cabin',
     ) => {
         try {
             await systemApi.openExternal(url);
@@ -246,7 +246,7 @@ const AboutSettingsPanel: React.FC<AboutSettingsPanelProps> = ({
                     {t('当前版本', 'Version')}
                 </span>
                 <span className={styles.infoVal}>
-                    v{appVersion || '0.19.3'}
+                    v{appVersion || '0.20.0'}
                 </span>
 
                 <span className={styles.infoKey}>

@@ -692,6 +692,8 @@ export interface ProxySubscription {
 
 export interface ElectronAPI {
     subscriptions: {
+        mihomo: () => Promise<{ available: boolean; canInstall: boolean }>;
+        installMihomo: () => Promise<boolean>;
         list: () => Promise<ProxySubscription[]>;
         sync: (input: { id: string; url?: string; route?: { key: string; via: string } } | { name: string; url: string }) =>
             Promise<{ changed: number; skipped: number; inUse: number }>;

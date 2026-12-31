@@ -10,19 +10,30 @@ function killAll() {
     for (const child of children) child.kill();
 }
 
+import { managedMihomoPath } from './mihomoInstaller.js';
+
+let dataRoot;
+export function configureMihomo(root) {
+    dataRoot = root;
+}
+export function hasMihomo() {
+    return Boolean(binary());
+}
+
 function binary() {
     const options = [
         process.env.CABIN_MIHOMO_PATH,
+        dataRoot && managedMihomoPath(dataRoot),
         path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Clash Verge', 'verge-mihomo.exe'),
         path.join(process.resourcesPath || '', 'mihomo', 'mihomo.exe'),
     ];
     const file = options.find(p => p && path.isAbsolute(p) && existsSync(p));
-    if (!file) throw new Error('未找到 Mihomo，请安装 Clash Verge 或设置 CABIN_MIHOMO_PATH');
     return file;
 }
 
 function launch(config, check, onExit) {
     const exe = binary();
+    if (!exe) throw new Error('未找到 Mihomo，请在订阅页安装');
     const dir = mkdtempSync(path.join(tmpdir(), 'cabin-mihomo-'));
     const dispose = () => {
         try { rmSync(dir, { recursive: true, force: true }); } catch { /* temporary cache only */ }
